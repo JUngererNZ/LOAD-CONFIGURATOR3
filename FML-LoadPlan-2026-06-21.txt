@@ -1,0 +1,20 @@
+═══════════════════════════════════════════
+        FML CARGO LOAD PLAN
+═══════════════════════════════════════════
+
+📋 Generated: 21/06/2026, 19:26:37
+🚚 Truck: 8-9T
+📦 Capacity: 9T · 4.2m bed
+⚖️  Load Weight: 8.20T (91%)
+📐 Floor Area: 5.76m²
+📦 Items Loaded: 1
+
+─ Loaded Items ─────────────────────────────
+   1. BA9998   TEST2    3.2×1.8×1.5m  8.20T
+
+─ Skipped (exceeds capacity) ──────────────
+  BA9999   TEST1    12.50T
+  BA9997   TEST3    4.80T
+
+═══════════════════════════════════════════
+FML Freight Solutions · © 2026

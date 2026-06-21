@@ -1,0 +1,1342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>FML Multi-Truck Configurator — with Rotation</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f3f4f6;
+            padding: 0;
+            margin: 0;
+            min-height: 100vh;
+        }
+
+        .truck-bed {
+            background: #e5e7eb;
+            border: 3px solid #1f2937;
+            border-radius: 8px;
+            position: relative;
+            min-height: 80px;
+            width: 100%;
+            overflow: hidden;
+        }
+        .truck-bed .item-rect {
+            position: absolute;
+            border: 2px solid rgba(0,0,0,0.3);
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 7px;
+            font-weight: 700;
+            color: #fff;
+            text-shadow: 0 1px 4px rgba(0,0,0,0.5);
+            min-height: 16px;
+            min-width: 16px;
+            padding: 1px;
+            text-align: center;
+            line-height: 1;
+            word-break: break-all;
+        }
+        .truck-bed .item-rect .weight-badge {
+            font-size: 5px;
+            opacity: 0.9;
+            display: block;
+            background: rgba(0,0,0,0.3);
+            padding: 1px 3px;
+            border-radius: 6px;
+            margin-top: 1px;
+        }
+        .truck-bed .item-rect .rotated-badge {
+            font-size: 5px;
+            display: block;
+            background: rgba(255,255,255,0.3);
+            padding: 1px 3px;
+            border-radius: 6px;
+            margin-top: 1px;
+            color: #fff;
+        }
+
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: #9ca3af; border-radius: 4px; }
+
+        .badge {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+        .badge-green { background: #d1fae5; color: #065f46; }
+        .badge-yellow { background: #fef3c7; color: #92400e; }
+        .badge-red { background: #fee2e2; color: #991b1b; }
+        .badge-blue { background: #dbeafe; color: #1e40af; }
+        .badge-purple { background: #ede9fe; color: #5b21b6; }
+
+        .progress-track {
+            width: 100%;
+            background: #e5e7eb;
+            border-radius: 9999px;
+            height: 5px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            border-radius: 9999px;
+            transition: width 0.4s ease;
+        }
+
+        .cargo-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 3px 6px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background 0.15s ease;
+            font-size: 11px;
+            border: 1px solid transparent;
+        }
+        .cargo-item:hover { background: #f9fafb; }
+        .cargo-item.selected { background: #eff6ff; border-color: #93c5fd; }
+        .cargo-item input[type="checkbox"] { width: 14px; height: 14px; flex-shrink: 0; cursor: pointer; accent-color: #2563eb; }
+        .cargo-item .item-info { display: flex; flex-wrap: wrap; gap: 3px 6px; flex: 1; align-items: baseline; }
+        .cargo-item .ba-order { font-family: 'Courier New', monospace; font-weight: 700; font-size: 10px; color: #1f2937; min-width: 46px; }
+        .cargo-item .model { color: #6b7280; font-size: 10px; min-width: 42px; }
+        .cargo-item .dims { color: #9ca3af; font-size: 9px; }
+        .cargo-item .weight { font-weight: 700; color: #2563eb; font-size: 10px; min-width: 32px; text-align: right; }
+        .cargo-item .rotate-toggle {
+            font-size: 9px;
+            padding: 1px 6px;
+            border-radius: 4px;
+            border: 1px solid #d1d5db;
+            background: #f9fafb;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .cargo-item .rotate-toggle.active {
+            background: #dbeafe;
+            border-color: #2563eb;
+            color: #1e40af;
+        }
+        .cargo-item .rotate-toggle:hover { background: #e5e7eb; }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            padding: 5px 12px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            min-height: 32px;
+        }
+        .btn:active { transform: scale(0.96); }
+        .btn-primary { background: #2563eb; color: #fff; }
+        .btn-primary:hover { background: #1d4ed8; }
+        .btn-success { background: #059669; color: #fff; }
+        .btn-success:hover { background: #047857; }
+        .btn-purple { background: #7c3aed; color: #fff; }
+        .btn-purple:hover { background: #6d28d9; }
+        .btn-gray { background: #e5e7eb; color: #374151; }
+        .btn-gray:hover { background: #d1d5db; }
+        .btn-red { background: #dc2626; color: #fff; }
+        .btn-red:hover { background: #b91c1c; }
+        .btn-outline { background: transparent; border: 2px solid #e5e7eb; color: #374151; }
+        .btn-outline:hover { background: #f9fafb; }
+
+        .card { background: #fff; border-radius: 12px; padding: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06); }
+
+        @media (max-width: 640px) {
+            .cargo-item { font-size: 10px; padding: 3px 4px; }
+            .cargo-item .ba-order { min-width: 38px; font-size: 9px; }
+            .cargo-item .model { min-width: 32px; font-size: 9px; }
+            .cargo-item .dims { font-size: 8px; }
+            .cargo-item .weight { font-size: 9px; min-width: 26px; }
+            .btn { font-size: 10px; padding: 4px 8px; min-height: 28px; }
+            .truck-bed { min-height: 60px; }
+            .truck-bed .item-rect { font-size: 6px; }
+            .truck-bed .item-rect .weight-badge { font-size: 4px; }
+            .card { padding: 8px; }
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #1f2937;
+            color: #fff;
+            padding: 10px 16px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 500;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            transform: translateY(80px);
+            opacity: 0;
+            transition: all 0.3s ease;
+            z-index: 9999;
+            max-width: 90%;
+        }
+        .toast.show { transform: translateY(0); opacity: 1; }
+        .toast.success { background: #065f46; }
+        .toast.error { background: #991b1b; }
+        .toast.info { background: #1e40af; }
+
+        .fleet-summary {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .fleet-summary .truck-card {
+            border: 2px solid #e5e7eb;
+            border-radius: 10px;
+            padding: 10px;
+            transition: all 0.2s ease;
+        }
+        .fleet-summary .truck-card:hover { border-color: #93c5fd; }
+        .fleet-summary .truck-card.truck-1 { border-left: 4px solid #2563eb; }
+        .fleet-summary .truck-card.truck-2 { border-left: 4px solid #059669; }
+        .fleet-summary .truck-card.truck-3 { border-left: 4px solid #7c3aed; }
+        .fleet-summary .truck-card.truck-4 { border-left: 4px solid #f59e0b; }
+        .fleet-summary .truck-card.truck-5 { border-left: 4px solid #ef4444; }
+
+        .summary-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            gap: 6px;
+            background: #f8fafc;
+            padding: 8px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+        }
+        .summary-stats .stat { text-align: center; }
+        .summary-stats .stat .value { font-size: 18px; font-weight: 700; color: #1f2937; }
+        .summary-stats .stat .label { font-size: 9px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.5px; }
+    </style>
+</head>
+<body>
+
+    <div id="toast" class="toast"></div>
+
+    <div id="app">
+        <header class="bg-blue-700 text-white p-2 shadow-lg sticky top-0 z-50">
+            <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <span class="text-2xl">🚚</span>
+                    <h1 class="text-lg md:text-xl font-bold">FML Load Configurator</h1>
+                    <span class="bg-blue-600 text-[10px] px-2 py-0.5 rounded-full">🔄 Rotation</span>
+                </div>
+                <div class="flex flex-wrap gap-1 text-[10px]">
+                    <span class="bg-blue-600 px-2 py-0.5 rounded-full">⚡ Fleet Planner</span>
+                    <span class="bg-blue-800 px-2 py-0.5 rounded-full">v3.1</span>
+                </div>
+            </div>
+        </header>
+
+        <main class="max-w-7xl mx-auto p-2">
+            <!-- CONTROL BAR -->
+            <div class="card mb-2">
+                <div class="flex flex-wrap gap-1.5 items-center">
+                    <button onclick="loadAllItems()" class="btn btn-primary text-xs">📦 All</button>
+                    <button onclick="clearAll()" class="btn btn-gray text-xs">🗑️ Clear</button>
+                    <button onclick="planFleet()" class="btn btn-success text-xs font-bold">🚚 Plan Fleet</button>
+                    <button onclick="planFleetByWeight()" class="btn btn-purple text-xs">⚡ By Weight</button>
+                    <button onclick="document.getElementById('fileInput').click()" class="btn btn-primary text-xs">📤 CSV</button>
+                    <input type="file" id="fileInput" accept=".csv" style="display:none" onchange="handleFileUpload(event)" />
+                    <button onclick="resetToDefault()" class="btn btn-gray text-xs">🔄 Reset</button>
+                    <span id="countDisplay" class="text-xs text-gray-600 ml-1">0 items</span>
+                    <span class="text-xs text-gray-400 ml-1">🔄 Click <span class="font-mono">↻</span> to rotate items</span>
+                </div>
+            </div>
+
+            <!-- MAIN GRID -->
+            <div class="grid grid-cols-1 lg:grid-cols-4 gap-2">
+                <!-- LEFT: CARGO LIST -->
+                <div class="lg:col-span-1 card">
+                    <div class="flex items-center justify-between mb-1">
+                        <h2 class="font-bold text-sm">📦 Cargo</h2>
+                        <span class="text-xs text-gray-400" id="itemCountLabel">items</span>
+                    </div>
+                    <div class="relative">
+                        <input type="text" id="searchInput" placeholder="🔍 Search..." 
+                               class="w-full p-1 border border-gray-200 rounded text-xs mb-1 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                               oninput="filterItems(this.value)" />
+                    </div>
+                    <div id="itemList" class="max-h-[350px] overflow-y-auto space-y-0.5 pr-1">
+                        <!-- Rendered by JS -->
+                    </div>
+                    <div id="summary" class="mt-1 p-1.5 bg-gray-50 rounded text-xs hidden">
+                        <!-- Rendered by JS -->
+                    </div>
+                </div>
+
+                <!-- RIGHT: FLEET PLAN -->
+                <div class="lg:col-span-3 card">
+                    <div class="flex items-center justify-between mb-1 flex-wrap gap-1">
+                        <h2 class="font-bold text-sm">📋 Fleet Load Plan <span class="text-xs font-normal text-gray-400">(with rotation)</span></h2>
+                        <div class="flex gap-1">
+                            <button onclick="exportFleetPlan()" class="btn btn-outline text-[10px] py-0.5 px-2 min-h-0">📄 Export</button>
+                            <button onclick="copyFleetPlan()" class="btn btn-outline text-[10px] py-0.5 px-2 min-h-0">📋 Copy</button>
+                        </div>
+                    </div>
+                    <div id="resultArea" class="min-h-[250px]">
+                        <div class="text-gray-400 text-center py-10 text-sm">
+                            <p class="text-4xl mb-2">🚚</p>
+                            <p>Select items and click</p>
+                            <p class="font-semibold text-blue-600">"Plan Fleet"</p>
+                            <p class="text-xs mt-1">Items can be rotated (↻) for better fit</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <footer class="mt-2 text-center text-[10px] text-gray-400 border-t border-gray-200 pt-2">
+                <p>FML Freight Solutions — Multi-Truck Configurator v3.1 · 🔄 Rotation enabled</p>
+                <p class="mt-0.5">Data: <span id="dataCount">0</span> items · SA limits: single 9T, tandem 18T, tridem 24T</p>
+            </footer>
+        </main>
+    </div>
+
+    <!-- ===== PASTE MODAL ===== -->
+    <div id="pasteModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:1000; align-items:center; justify-content:center;">
+        <div class="bg-white p-4 rounded-lg max-w-2xl w-full max-h-[80vh] overflow-auto m-2">
+            <h3 class="font-bold text-sm mb-1">📋 Paste Excel Data</h3>
+            <p class="text-xs text-gray-500 mb-2">Copy cells from Excel (headers: BA Order, Model, L, W, H, T)</p>
+            <textarea id="pasteArea" class="w-full h-32 p-2 border rounded font-mono text-xs" placeholder="BA Order,Model,L,W,H,T&#10;BA3073,DE88GC,2.3,1.12,1.62,1.358"></textarea>
+            <div class="flex flex-wrap gap-2 mt-2">
+                <button onclick="parsePastedData()" class="btn btn-success text-xs">✅ Load</button>
+                <button onclick="closePasteModal()" class="btn btn-gray text-xs">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        //  DATA — ENHANCED WITH REGULATORY COMPLIANCE
+        // ============================================================
+        const TRUCKS = [
+            { 
+                name: '8-9T', 
+                maxWeight: 9, 
+                bedLength: 4.2, 
+                bedWidth: 2.1, 
+                bedHeight: 2.2,
+                axles: 'single',
+                maxLegalWeight: 9,
+                description: 'Single axle (9,000 kg)',
+                color: '#2563eb'
+            },
+            { 
+                name: '10-14T', 
+                maxWeight: 14, 
+                bedLength: 6.0, 
+                bedWidth: 2.3, 
+                bedHeight: 2.5,
+                axles: 'tandem',
+                maxLegalWeight: 18,
+                description: 'Tandem axles (18,000 kg)',
+                color: '#059669'
+            },
+            { 
+                name: '24-26T', 
+                maxWeight: 26, 
+                bedLength: 7.8, 
+                bedWidth: 2.4, 
+                bedHeight: 2.6,
+                axles: 'tridem',
+                maxLegalWeight: 24,
+                description: 'Tridem axles (24,000 kg)',
+                color: '#7c3aed'
+            },
+            { 
+                name: '34T', 
+                maxWeight: 34, 
+                bedLength: 13.5, 
+                bedWidth: 2.5, 
+                bedHeight: 2.7,
+                axles: 'tridem+steer',
+                maxLegalWeight: 31.7,
+                description: 'Tridem + steer (31,700 kg)',
+                color: '#f59e0b'
+            },
+            { 
+                name: '56T Superlink', 
+                maxWeight: 56, 
+                bedLength: 18.0, 
+                bedWidth: 2.5, 
+                bedHeight: 2.7,
+                axles: 'multi',
+                maxLegalWeight: 56,
+                description: 'Multi-axle (56,000 kg GCM)',
+                color: '#ef4444'
+            },
+        ];
+
+        const DEFAULT_CARGO_ITEMS = [
+            { baOrder: 'BA3073', model: 'DE88GC', L: 2.3, W: 1.12, H: 1.62, T: 1.358, rotated: false },
+            { baOrder: 'BA3074', model: 'DE88GC', L: 2.3, W: 1.12, H: 1.62, T: 1.358, rotated: false },
+            { baOrder: 'BA3075', model: 'DE88GC', L: 2.3, W: 1.12, H: 1.62, T: 1.358, rotated: false },
+            { baOrder: 'BA3076', model: 'DE88GC', L: 2.3, W: 1.12, H: 1.62, T: 1.358, rotated: false },
+            { baOrder: 'BA3077', model: 'DE110E2', L: 2.77, W: 1.12, H: 1.63, T: 1.51, rotated: false },
+            { baOrder: 'BA3078', model: 'DE110E2', L: 2.77, W: 1.12, H: 1.63, T: 1.51, rotated: false },
+            { baOrder: 'BA3079', model: 'DE110GC', L: 2.8, W: 1.05, H: 1.68, T: 1.196, rotated: false },
+            { baOrder: 'BA3080', model: 'DE110GC', L: 2.8, W: 1.05, H: 1.68, T: 1.196, rotated: false },
+            { baOrder: 'BA3081', model: 'DE110GC', L: 2.8, W: 1.05, H: 1.68, T: 1.196, rotated: false },
+            { baOrder: 'BA3082', model: 'DE110GC', L: 2.8, W: 1.05, H: 1.68, T: 1.196, rotated: false },
+            { baOrder: 'BA3083', model: 'DE150GC', L: 3.38, W: 1.17, H: 1.85, T: 1.881, rotated: false },
+            { baOrder: 'BA3102', model: 'DE150GC', L: 3.38, W: 1.17, H: 1.85, T: 1.881, rotated: false },
+            { baOrder: 'BA3103', model: 'DE150GC', L: 3.38, W: 1.17, H: 1.85, T: 1.881, rotated: false },
+            { baOrder: 'BA3112', model: 'DE400GC', L: 2.662, W: 1.112, H: 1.766, T: 2.3, rotated: false },
+            { baOrder: 'BA3113', model: 'DE400GC', L: 2.662, W: 1.112, H: 1.766, T: 2.3, rotated: false },
+            { baOrder: 'BA3104', model: 'DE220GC', L: 3.38, W: 1.17, H: 1.85, T: 1.88, rotated: false },
+            { baOrder: 'BA3105', model: 'DE220GC', L: 3.38, W: 1.17, H: 1.85, T: 1.88, rotated: false },
+            { baOrder: 'BA3106', model: 'DE220GC', L: 3.38, W: 1.17, H: 1.85, T: 1.88, rotated: false },
+            { baOrder: 'BA3107', model: 'DE220GC', L: 3.38, W: 1.17, H: 1.85, T: 1.88, rotated: false },
+            { baOrder: 'BA3110', model: 'DE250E0', L: 4.03, W: 1.46, H: 2.19, T: 2.782, rotated: false },
+            { baOrder: 'BA3119', model: 'DE500GC', L: 4.77, W: 1.63, H: 2.36, T: 3.808, rotated: false },
+            { baOrder: 'BA3120', model: 'DE500GC', L: 4.77, W: 1.63, H: 2.36, T: 3.808, rotated: false },
+            { baOrder: 'BA3069', model: 'DE65GC', L: 2.33, W: 0.96, H: 1.5, T: 0.98, rotated: false },
+            { baOrder: 'BA3070', model: 'DE65GC', L: 2.33, W: 0.96, H: 1.5, T: 0.98, rotated: false },
+            { baOrder: 'BA3071', model: 'DE65GC', L: 2.33, W: 0.96, H: 1.5, T: 0.98, rotated: false },
+            { baOrder: 'BA3072', model: 'DE65GC', L: 2.33, W: 0.96, H: 1.5, T: 0.98, rotated: false },
+            { baOrder: 'BA3122', model: 'DE850E0', L: 5.572, W: 2.17, H: 2.398, T: 6.69, rotated: false },
+            { baOrder: 'BA3123', model: 'DE850E0', L: 5.572, W: 2.17, H: 2.398, T: 6.69, rotated: false },
+            { baOrder: 'BA3121', model: 'DE660E0', L: 5.32, W: 1.92, H: 2.29, T: 5.952, rotated: false },
+            { baOrder: 'BA3053', model: 'DE33GC', L: 2, W: 0.92, H: 1.44, T: 0.838, rotated: false },
+            { baOrder: 'BA3054', model: 'DE33GC', L: 2, W: 0.92, H: 1.44, T: 0.838, rotated: false },
+            { baOrder: 'BA3055', model: 'DE33GC', L: 2, W: 0.92, H: 1.44, T: 0.838, rotated: false },
+            { baOrder: 'BA3056', model: 'DE33GC', L: 2, W: 0.92, H: 1.44, T: 0.838, rotated: false },
+            { baOrder: 'BA3057', model: 'DE33GC', L: 2, W: 0.92, H: 1.44, T: 0.838, rotated: false },
+            { baOrder: 'BA3114', model: 'DE450E0', L: 4.93, W: 1.66, H: 2.32, T: 4.707, rotated: false },
+            { baOrder: 'BA3058', model: 'DE33GC', L: 2, W: 0.92, H: 1.44, T: 0.837, rotated: false },
+            { baOrder: 'BA3059', model: 'DE16E0', L: 1.5, W: 0.62, H: 1.115, T: 0.447, rotated: false },
+            { baOrder: 'BA3060', model: 'DE16E0', L: 1.5, W: 0.62, H: 1.115, T: 0.447, rotated: false },
+            { baOrder: 'BA3061', model: 'DE50GC', L: 2.33, W: 0.96, H: 1.5, T: 0.877, rotated: false },
+            { baOrder: 'BA3062', model: 'DE50GC', L: 2.33, W: 0.96, H: 1.5, T: 0.877, rotated: false },
+            { baOrder: 'BA3063', model: 'DE50GC', L: 2.33, W: 0.96, H: 1.5, T: 0.877, rotated: false },
+            { baOrder: 'BA3108', model: 'DE250E0', L: 4.03, W: 1.46, H: 2.19, T: 2.782, rotated: false },
+            { baOrder: 'BA3111', model: 'DE330E0', L: 3.988, W: 1.207, H: 1.867, T: 2.854, rotated: false },
+            { baOrder: 'BA3115', model: 'DE450E0', L: 4.93, W: 1.66, H: 2.32, T: 4.707, rotated: false },
+            { baOrder: 'BA3116', model: 'DE450E0', L: 4.93, W: 1.66, H: 2.32, T: 4.707, rotated: false },
+            { baOrder: 'BA3064', model: 'DE50GC', L: 2.33, W: 0.96, H: 1.5, T: 0.877, rotated: false },
+            { baOrder: 'BA3065', model: 'DE50GC', L: 2.33, W: 0.96, H: 1.5, T: 0.877, rotated: false },
+            { baOrder: 'BA3066', model: 'DE50GC', L: 2.33, W: 0.96, H: 1.5, T: 0.877, rotated: false },
+            { baOrder: 'BA3067', model: 'DE65GC', L: 2.33, W: 0.96, H: 1.5, T: 0.98, rotated: false },
+            { baOrder: 'BA3068', model: 'DE65GC', L: 2.33, W: 0.96, H: 1.5, T: 0.98, rotated: false },
+            // Test items
+            { baOrder: 'BA9999', model: 'TEST1', L: 4.5, W: 2.2, H: 2.0, T: 12.5, rotated: false },
+            { baOrder: 'BA9998', model: 'TEST2', L: 3.2, W: 1.8, H: 1.5, T: 8.2, rotated: false },
+            { baOrder: 'BA9997', model: 'TEST3', L: 2.1, W: 1.5, H: 1.2, T: 4.8, rotated: false },
+            { baOrder: 'BA10000', model: 'TEST4', L: 3.2, W: 1.8, H: 1.5, T: 8.2, rotated: false },
+            { baOrder: 'BA10001', model: 'TEST5', L: 4.5, W: 2.2, H: 2.0, T: 12.5, rotated: false },
+            { baOrder: 'BA10002', model: 'TEST6', L: 3.2, W: 1.8, H: 1.5, T: 8.2, rotated: false },
+            { baOrder: 'BA10003', model: 'TEST7', L: 2.1, W: 1.5, H: 1.2, T: 4.8, rotated: false },
+            { baOrder: 'BA10004', model: 'TEST8', L: 4.5, W: 2.2, H: 2.0, T: 12.5, rotated: false },
+        ];
+
+        // ============================================================
+        //  STATE
+        // ============================================================
+        let cargoItems = [];
+        let selectedItems = [];
+        let currentFleetPlan = null;
+        let searchTerm = '';
+
+        // ============================================================
+        //  DOM REFS
+        // ============================================================
+        const itemListEl = document.getElementById('itemList');
+        const summaryEl = document.getElementById('summary');
+        const resultArea = document.getElementById('resultArea');
+        const countDisplay = document.getElementById('countDisplay');
+        const toast = document.getElementById('toast');
+        const dataCount = document.getElementById('dataCount');
+
+        // ============================================================
+        //  TOAST
+        // ============================================================
+        let toastTimeout = null;
+
+        function showToast(message, type = 'info') {
+            clearTimeout(toastTimeout);
+            toast.textContent = message;
+            toast.className = 'toast show ' + type;
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // ============================================================
+        //  STORAGE
+        // ============================================================
+        function saveCustomData() {
+            try {
+                localStorage.setItem('fml_cargo_items_v3', JSON.stringify(cargoItems));
+                localStorage.setItem('fml_selected_ids_v3', JSON.stringify(selectedItems.map(i => i.baOrder)));
+            } catch (e) { /* ignore */ }
+        }
+
+        function loadCustomData() {
+            try {
+                const raw = localStorage.getItem('fml_cargo_items_v3');
+                if (raw) {
+                    const data = JSON.parse(raw);
+                    if (Array.isArray(data) && data.length > 0) {
+                        cargoItems = data;
+                        return true;
+                    }
+                }
+            } catch (e) { /* ignore */ }
+            return false;
+        }
+
+        function loadSelectedFromStorage() {
+            try {
+                const raw = localStorage.getItem('fml_selected_ids_v3');
+                if (!raw) return;
+                const ids = JSON.parse(raw);
+                if (!Array.isArray(ids)) return;
+                selectedItems = cargoItems.filter(i => ids.includes(i.baOrder));
+            } catch (e) { /* ignore */ }
+        }
+
+        // ============================================================
+        //  RENDER
+        // ============================================================
+        function getDisplayItems() {
+            if (!searchTerm.trim()) return cargoItems;
+            const term = searchTerm.trim().toLowerCase();
+            return cargoItems.filter(i =>
+                i.baOrder.toLowerCase().includes(term) ||
+                i.model.toLowerCase().includes(term)
+            );
+        }
+
+        function renderItems() {
+            const display = getDisplayItems();
+            if (display.length === 0) {
+                itemListEl.innerHTML = `
+                    <div class="text-center text-gray-400 py-4 text-xs">
+                        <p>🔍 No items found</p>
+                    </div>
+                `;
+                return;
+            }
+
+            itemListEl.innerHTML = display.map(item => {
+                const isSelected = selectedItems.some(i => i.baOrder === item.baOrder);
+                const dimsDisplay = item.rotated ? 
+                    `${item.W.toFixed(1)}×${item.L.toFixed(1)}×${item.H.toFixed(1)}m ↻` : 
+                    `${item.L.toFixed(1)}×${item.W.toFixed(1)}×${item.H.toFixed(1)}m`;
+                return `
+                    <label class="cargo-item ${isSelected ? 'selected' : ''}">
+                        <input type="checkbox" ${isSelected ? 'checked' : ''} 
+                               onchange="toggleItem('${item.baOrder}')">
+                        <span class="item-info">
+                            <span class="ba-order">${item.baOrder}</span>
+                            <span class="model">${item.model}</span>
+                            <span class="dims">${dimsDisplay}</span>
+                            <span class="weight">${item.T.toFixed(1)}T</span>
+                        </span>
+                        <span class="rotate-toggle ${item.rotated ? 'active' : ''}" 
+                              onclick="event.stopPropagation(); toggleRotation('${item.baOrder}')" 
+                              title="Rotate L↔W">
+                            ↻
+                        </span>
+                    </label>
+                `;
+            }).join('');
+
+            updateSummary();
+            dataCount.textContent = cargoItems.length;
+        }
+
+        function updateSummary() {
+            countDisplay.textContent = `${selectedItems.length} items`;
+            if (selectedItems.length === 0) {
+                summaryEl.classList.add('hidden');
+                return;
+            }
+            summaryEl.classList.remove('hidden');
+            const totalW = selectedItems.reduce((s, i) => s + i.T, 0);
+            const totalA = selectedItems.reduce((s, i) => s + (i.L * i.W), 0);
+            const maxH = Math.max(...selectedItems.map(i => i.H));
+            summaryEl.innerHTML = `
+                <div class="grid grid-cols-2 gap-1 text-[10px]">
+                    <div><strong>Items:</strong> ${selectedItems.length}</div>
+                    <div><strong>Total Weight:</strong> ${totalW.toFixed(2)}T</div>
+                    <div><strong>Floor Area:</strong> ${totalA.toFixed(2)}m²</div>
+                    <div><strong>Max Height:</strong> ${maxH.toFixed(2)}m</div>
+                </div>
+            `;
+        }
+
+        // ============================================================
+        //  ROTATION — Toggle L and W for an item
+        // ============================================================
+        function toggleRotation(baOrder) {
+            const item = cargoItems.find(i => i.baOrder === baOrder);
+            if (!item) return;
+            
+            // Swap L and W
+            const temp = item.L;
+            item.L = item.W;
+            item.W = temp;
+            item.rotated = !item.rotated;
+            
+            // Update selected items reference
+            const selectedItem = selectedItems.find(i => i.baOrder === baOrder);
+            if (selectedItem) {
+                selectedItem.L = item.L;
+                selectedItem.W = item.W;
+                selectedItem.rotated = item.rotated;
+            }
+            
+            saveCustomData();
+            renderItems();
+            
+            // Clear current plan
+            resultArea.innerHTML = `
+                <div class="text-gray-400 text-center py-8 text-sm">
+                    <p>🔄 Rotation changed</p>
+                    <p class="text-xs mt-1">Click "Plan Fleet" to recalculate</p>
+                </div>
+            `;
+            currentFleetPlan = null;
+            
+            showToast(`↻ ${baOrder}: ${item.rotated ? 'Rotated' : 'Reset'} (${item.L.toFixed(1)}×${item.W.toFixed(1)})`, 'info');
+        }
+
+        // ============================================================
+        //  ACTIONS
+        // ============================================================
+        function toggleItem(baOrder) {
+            const exists = selectedItems.some(i => i.baOrder === baOrder);
+            if (exists) {
+                selectedItems = selectedItems.filter(i => i.baOrder !== baOrder);
+            } else {
+                const item = cargoItems.find(i => i.baOrder === baOrder);
+                if (item) selectedItems.push({...item});
+            }
+            saveCustomData();
+            renderItems();
+            resultArea.innerHTML = `
+                <div class="text-gray-400 text-center py-8 text-sm">
+                    <p>🔄 Selection changed</p>
+                    <p class="text-xs mt-1">Click "Plan Fleet" to recalculate</p>
+                </div>
+            `;
+            currentFleetPlan = null;
+        }
+
+        function loadAllItems() {
+            selectedItems = cargoItems.map(i => ({...i}));
+            saveCustomData();
+            renderItems();
+            showToast(`✅ Loaded all ${selectedItems.length} items`, 'success');
+        }
+
+        function clearAll() {
+            selectedItems = [];
+            saveCustomData();
+            renderItems();
+            resultArea.innerHTML = `
+                <div class="text-gray-400 text-center py-8 text-sm">
+                    <p class="text-4xl mb-2">🚚</p>
+                    <p>Select items and click</p>
+                    <p class="font-semibold text-blue-600">"Plan Fleet"</p>
+                </div>
+            `;
+            currentFleetPlan = null;
+            showToast('🗑️ Cleared all selections', 'info');
+        }
+
+        function filterItems(value) {
+            searchTerm = value;
+            renderItems();
+        }
+
+        // ============================================================
+        //  CSV IMPORT
+        // ============================================================
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const text = e.target.result;
+                    const lines = text.split('\n').filter(line => line.trim());
+                    if (lines.length < 2) {
+                        showToast('⚠️ File must have header + data rows', 'error');
+                        return;
+                    }
+                    
+                    const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
+                    const colMap = {
+                        'ba order': 'baOrder', 'baorder': 'baOrder', 'order': 'baOrder',
+                        'model': 'model',
+                        'l': 'L', 'length': 'L',
+                        'w': 'W', 'width': 'W',
+                        'h': 'H', 'height': 'H',
+                        't': 'T', 'weight': 'T', 'tons': 'T'
+                    };
+                    
+                    const idx = {};
+                    headers.forEach((h, i) => {
+                        const mapped = colMap[h] || h;
+                        idx[mapped] = i;
+                    });
+                    
+                    const newItems = [];
+                    for (let i = 1; i < lines.length; i++) {
+                        const cols = lines[i].split(',').map(c => c.trim());
+                        if (cols.length < 3) continue;
+                        
+                        const item = {
+                            baOrder: cols[idx.baOrder] || `ITEM${i}`,
+                            model: cols[idx.model] || 'UNKNOWN',
+                            L: parseFloat(cols[idx.L]) || 0,
+                            W: parseFloat(cols[idx.W]) || 0,
+                            H: parseFloat(cols[idx.H]) || 0,
+                            T: parseFloat(cols[idx.T]) || 0,
+                            rotated: false
+                        };
+                        
+                        if (item.L > 0 && item.W > 0 && item.T > 0) {
+                            newItems.push(item);
+                        }
+                    }
+                    
+                    if (newItems.length === 0) {
+                        showToast('⚠️ No valid items found in file', 'error');
+                        return;
+                    }
+                    
+                    cargoItems = newItems;
+                    selectedItems = [];
+                    saveCustomData();
+                    renderItems();
+                    showToast(`✅ Imported ${newItems.length} items from ${file.name}`, 'success');
+                } catch (err) {
+                    showToast('⚠️ Error reading file: ' + err.message, 'error');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        // ============================================================
+        //  PASTE FROM EXCEL
+        // ============================================================
+        function togglePasteModal() {
+            const modal = document.getElementById('pasteModal');
+            modal.style.display = modal.style.display === 'none' ? 'flex' : 'none';
+        }
+
+        function closePasteModal() {
+            document.getElementById('pasteModal').style.display = 'none';
+        }
+
+        function parsePastedData() {
+            const text = document.getElementById('pasteArea').value;
+            const lines = text.split('\n').filter(line => line.trim());
+            if (lines.length < 2) {
+                showToast('⚠️ Please paste at least 2 lines (header + data)', 'error');
+                return;
+            }
+            
+            const separator = lines[0].includes('\t') ? '\t' : ',';
+            const headers = lines[0].split(separator).map(h => h.trim().toLowerCase());
+            
+            const colMap = {
+                'ba order': 'baOrder', 'baorder': 'baOrder', 'order': 'baOrder',
+                'model': 'model',
+                'l': 'L', 'length': 'L',
+                'w': 'W', 'width': 'W',
+                'h': 'H', 'height': 'H',
+                't': 'T', 'weight': 'T', 'tons': 'T'
+            };
+            
+            const idx = {};
+            headers.forEach((h, i) => {
+                const mapped = colMap[h] || h;
+                idx[mapped] = i;
+            });
+            
+            const newItems = [];
+            for (let i = 1; i < lines.length; i++) {
+                const cols = lines[i].split(separator).map(c => c.trim());
+                const item = {
+                    baOrder: cols[idx.baOrder] || `ITEM${i}`,
+                    model: cols[idx.model] || 'UNKNOWN',
+                    L: parseFloat(cols[idx.L]) || 0,
+                    W: parseFloat(cols[idx.W]) || 0,
+                    H: parseFloat(cols[idx.H]) || 0,
+                    T: parseFloat(cols[idx.T]) || 0,
+                    rotated: false
+                };
+                if (item.L > 0 && item.W > 0 && item.T > 0) {
+                    newItems.push(item);
+                }
+            }
+            
+            if (newItems.length === 0) {
+                showToast('⚠️ No valid data found', 'error');
+                return;
+            }
+            
+            cargoItems = newItems;
+            selectedItems = [];
+            saveCustomData();
+            renderItems();
+            closePasteModal();
+            document.getElementById('pasteArea').value = '';
+            showToast(`✅ Loaded ${newItems.length} items from paste`, 'success');
+        }
+
+        // ============================================================
+        //  MANUAL ENTRY
+        // ============================================================
+        function addCustomItem() {
+            const ba = document.getElementById('newBA').value.trim();
+            const model = document.getElementById('newModel').value.trim();
+            const L = parseFloat(document.getElementById('newL').value);
+            const W = parseFloat(document.getElementById('newW').value);
+            const H = parseFloat(document.getElementById('newH').value);
+            const T = parseFloat(document.getElementById('newT').value);
+            
+            if (!ba || !model || !L || !W || !H || !T) {
+                showToast('⚠️ Please fill in all fields', 'error');
+                return;
+            }
+            
+            const newItem = { baOrder: ba, model, L, W, H, T, rotated: false };
+            cargoItems.push(newItem);
+            selectedItems.push({...newItem});
+            
+            document.getElementById('newBA').value = '';
+            document.getElementById('newModel').value = '';
+            document.getElementById('newL').value = '';
+            document.getElementById('newW').value = '';
+            document.getElementById('newH').value = '';
+            document.getElementById('newT').value = '';
+            
+            saveCustomData();
+            renderItems();
+            showToast(`✅ Added ${ba} (${T}T)`, 'success');
+        }
+
+        // ============================================================
+        //  RESET TO DEFAULT
+        // ============================================================
+        function resetToDefault() {
+            if (!confirm('Reset to default data? Your custom items will be lost.')) return;
+            cargoItems = DEFAULT_CARGO_ITEMS.map(i => ({...i}));
+            selectedItems = [];
+            localStorage.removeItem('fml_cargo_items_v3');
+            localStorage.removeItem('fml_selected_ids_v3');
+            renderItems();
+            showToast(`🔄 Reset to default ${cargoItems.length} items`, 'info');
+        }
+
+        // ============================================================
+        //  ★★★ MULTI-TRUCK FLEET PLANNER WITH ROTATION ★★★
+        // ============================================================
+
+        // Get item dimensions considering rotation
+        function getItemDimensions(item) {
+            return {
+                length: item.L,
+                width: item.W,
+                height: item.H,
+                weight: item.T
+            };
+        }
+
+        function packTruck(items, truck) {
+            // Try to pack items into a truck, trying both orientations
+            const sorted = [...items].sort((a, b) => b.T - a.T);
+            let loaded = [];
+            let remaining = [];
+            let currentWeight = 0;
+            let currentArea = 0;
+            let currentLength = 0;
+            const bedArea = truck.bedLength * truck.bedWidth;
+
+            for (const item of sorted) {
+                // Try both orientations
+                const orientations = [
+                    { L: item.L, W: item.W, rotated: false },
+                    { L: item.W, W: item.L, rotated: true }
+                ];
+                
+                let bestFit = null;
+                let bestLength = Infinity;
+                
+                for (const orient of orientations) {
+                    const itemArea = orient.L * orient.W;
+                    if (currentWeight + item.T <= truck.maxLegalWeight &&
+                        currentArea + itemArea <= bedArea &&
+                        currentLength + orient.L <= truck.bedLength) {
+                        // Check if this orientation fits better
+                        if (orient.L < bestLength) {
+                            bestLength = orient.L;
+                            bestFit = orient;
+                        }
+                    }
+                }
+                
+                if (bestFit) {
+                    // Use the best orientation
+                    const finalItem = {
+                        ...item,
+                        L: bestFit.L,
+                        W: bestFit.W,
+                        actuallyRotated: bestFit.rotated
+                    };
+                    loaded.push(finalItem);
+                    currentWeight += finalItem.T;
+                    currentArea += finalItem.L * finalItem.W;
+                    currentLength += finalItem.L;
+                } else {
+                    remaining.push(item);
+                }
+            }
+
+            return {
+                truck: truck,
+                loaded: loaded,
+                remaining: remaining,
+                totalWeight: currentWeight,
+                totalArea: currentArea,
+                totalLength: currentLength,
+                utilization: (currentWeight / truck.maxLegalWeight) * 100
+            };
+        }
+
+        function planFleet() {
+            if (selectedItems.length === 0) {
+                showToast('⚠️ Please select at least one cargo item', 'error');
+                return;
+            }
+
+            let remainingItems = selectedItems.map(i => ({...i}));
+            let fleet = [];
+            let truckIndex = 0;
+
+            while (remainingItems.length > 0 && truckIndex < 20) {
+                let bestPack = null;
+                let bestUtilization = -1;
+
+                for (const truck of TRUCKS) {
+                    const result = packTruck(remainingItems, truck);
+                    if (result.loaded.length > 0 && result.utilization > bestUtilization) {
+                        bestUtilization = result.utilization;
+                        bestPack = result;
+                    }
+                }
+
+                if (!bestPack || bestPack.loaded.length === 0) {
+                    break;
+                }
+
+                fleet.push({
+                    truck: bestPack.truck,
+                    items: bestPack.loaded,
+                    totalWeight: bestPack.totalWeight,
+                    totalArea: bestPack.totalArea,
+                    totalLength: bestPack.totalLength,
+                    utilization: bestPack.utilization,
+                    truckNumber: fleet.length + 1
+                });
+
+                const loadedIds = new Set(bestPack.loaded.map(i => i.baOrder));
+                remainingItems = remainingItems.filter(i => !loadedIds.has(i.baOrder));
+                truckIndex++;
+            }
+
+            if (remainingItems.length > 0) {
+                displayFleetPlan(fleet, remainingItems);
+                showToast(`⚠️ ${remainingItems.length} items could not be loaded — exceed all truck capacities`, 'error');
+            } else {
+                displayFleetPlan(fleet, []);
+                showToast(`✅ All ${selectedItems.length} items loaded across ${fleet.length} trucks`, 'success');
+            }
+        }
+
+        function planFleetByWeight() {
+            if (selectedItems.length === 0) {
+                showToast('⚠️ Please select at least one cargo item', 'error');
+                return;
+            }
+
+            let remainingItems = selectedItems.map(i => ({...i}));
+            let fleet = [];
+            let truckIndex = 0;
+
+            while (remainingItems.length > 0 && truckIndex < 20) {
+                let bestPack = null;
+                let bestUtilization = -1;
+
+                for (const truck of TRUCKS) {
+                    // Sort by density for this strategy
+                    const sorted = [...remainingItems].sort((a, b) => {
+                        const densityA = a.T / (a.L * a.W);
+                        const densityB = b.T / (b.L * b.W);
+                        return densityB - densityA;
+                    });
+                    
+                    let loaded = [];
+                    let remaining = [];
+                    let currentWeight = 0;
+                    let currentArea = 0;
+                    let currentLength = 0;
+                    const bedArea = truck.bedLength * truck.bedWidth;
+
+                    for (const item of sorted) {
+                        // Try both orientations
+                        const orientations = [
+                            { L: item.L, W: item.W, rotated: false },
+                            { L: item.W, W: item.L, rotated: true }
+                        ];
+                        
+                        let bestFit = null;
+                        let bestLength = Infinity;
+                        
+                        for (const orient of orientations) {
+                            const itemArea = orient.L * orient.W;
+                            if (currentWeight + item.T <= truck.maxLegalWeight &&
+                                currentArea + itemArea <= bedArea &&
+                                currentLength + orient.L <= truck.bedLength) {
+                                if (orient.L < bestLength) {
+                                    bestLength = orient.L;
+                                    bestFit = orient;
+                                }
+                            }
+                        }
+                        
+                        if (bestFit) {
+                            const finalItem = {
+                                ...item,
+                                L: bestFit.L,
+                                W: bestFit.W,
+                                actuallyRotated: bestFit.rotated
+                            };
+                            loaded.push(finalItem);
+                            currentWeight += finalItem.T;
+                            currentArea += finalItem.L * finalItem.W;
+                            currentLength += finalItem.L;
+                        } else {
+                            remaining.push(item);
+                        }
+                    }
+
+                    const utilization = (currentWeight / truck.maxLegalWeight) * 100;
+                    if (loaded.length > 0 && utilization > bestUtilization) {
+                        bestUtilization = utilization;
+                        bestPack = {
+                            truck: truck,
+                            loaded: loaded,
+                            remaining: remaining,
+                            totalWeight: currentWeight,
+                            totalArea: currentArea,
+                            totalLength: currentLength,
+                            utilization: utilization
+                        };
+                    }
+                }
+
+                if (!bestPack || bestPack.loaded.length === 0) {
+                    break;
+                }
+
+                fleet.push({
+                    truck: bestPack.truck,
+                    items: bestPack.loaded,
+                    totalWeight: bestPack.totalWeight,
+                    totalArea: bestPack.totalArea,
+                    totalLength: bestPack.totalLength,
+                    utilization: bestPack.utilization,
+                    truckNumber: fleet.length + 1
+                });
+
+                const loadedIds = new Set(bestPack.loaded.map(i => i.baOrder));
+                remainingItems = remainingItems.filter(i => !loadedIds.has(i.baOrder));
+                truckIndex++;
+            }
+
+            if (remainingItems.length > 0) {
+                displayFleetPlan(fleet, remainingItems);
+                showToast(`⚠️ ${remainingItems.length} items could not be loaded — exceed all truck capacities`, 'error');
+            } else {
+                displayFleetPlan(fleet, []);
+                showToast(`✅ All ${selectedItems.length} items loaded across ${fleet.length} trucks`, 'success');
+            }
+        }
+
+        // ============================================================
+        //  DISPLAY FLEET PLAN
+        // ============================================================
+        function displayFleetPlan(fleet, unloadedItems) {
+            currentFleetPlan = { fleet, unloadedItems };
+
+            if (fleet.length === 0) {
+                resultArea.innerHTML = `
+                    <div class="p-3 bg-red-100 border border-red-300 rounded-lg">
+                        <p class="text-red-700 font-bold text-sm">⚠️ No trucks can carry these items</p>
+                        <p class="text-xs mt-1">Items may exceed maximum truck dimensions or weight limits.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const totalWeight = fleet.reduce((s, t) => s + t.totalWeight, 0);
+            const totalItems = fleet.reduce((s, t) => s + t.items.length, 0);
+            const totalRotated = fleet.reduce((s, t) => s + t.items.filter(i => i.actuallyRotated).length, 0);
+
+            let html = `
+                <div class="summary-stats">
+                    <div class="stat">
+                        <div class="value">${fleet.length}</div>
+                        <div class="label">Trucks</div>
+                    </div>
+                    <div class="stat">
+                        <div class="value">${totalItems}</div>
+                        <div class="label">Items</div>
+                    </div>
+                    <div class="stat">
+                        <div class="value">${totalWeight.toFixed(1)}T</div>
+                        <div class="label">Total Weight</div>
+                    </div>
+                    <div class="stat">
+                        <div class="value">${totalRotated}</div>
+                        <div class="label">Rotated ↻</div>
+                    </div>
+                    <div class="stat">
+                        <div class="value">${selectedItems.length - totalItems}</div>
+                        <div class="label">Unloaded</div>
+                    </div>
+                </div>
+            `;
+
+            fleet.forEach((truckLoad, idx) => {
+                const truck = truckLoad.truck;
+                const items = truckLoad.items;
+                const utilization = truckLoad.utilization;
+                const statusBadge = utilization >= 80 ? 'badge-green' : utilization >= 50 ? 'badge-yellow' : 'badge-red';
+                const truckClass = `truck-${Math.min(idx + 1, 5)}`;
+                const rotatedCount = items.filter(i => i.actuallyRotated).length;
+
+                html += `
+                    <div class="truck-card ${truckClass}">
+                        <div class="flex flex-wrap justify-between items-center">
+                            <div>
+                                <span class="font-bold text-sm">🚛 Truck ${idx + 1}: ${truck.name}</span>
+                                <span class="text-[10px] text-gray-500 ml-1">${truck.description}</span>
+                                ${rotatedCount > 0 ? `<span class="badge badge-purple text-[9px]">↻ ${rotatedCount} rotated</span>` : ''}
+                            </div>
+                            <span class="badge ${statusBadge}">${utilization.toFixed(0)}%</span>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-5 gap-1 mt-0.5 text-[10px]">
+                            <div><strong>Weight:</strong> ${truckLoad.totalWeight.toFixed(1)}T / ${truck.maxLegalWeight}T</div>
+                            <div><strong>Length:</strong> ${truckLoad.totalLength.toFixed(1)}m / ${truck.bedLength}m</div>
+                            <div><strong>Area:</strong> ${truckLoad.totalArea.toFixed(1)}m²</div>
+                            <div><strong>Items:</strong> ${items.length}</div>
+                            <div><strong>Rotated:</strong> ${rotatedCount}</div>
+                        </div>
+                        <div class="mt-0.5">
+                            <div class="flex justify-between text-[9px]">
+                                <span>Utilization</span>
+                                <span>${utilization.toFixed(0)}%</span>
+                            </div>
+                            <div class="progress-track">
+                                <div class="progress-fill ${utilization >= 80 ? 'bg-green-600' : utilization >= 50 ? 'bg-yellow-500' : 'bg-red-500'}" 
+                                     style="width: ${Math.min(utilization, 100)}%"></div>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap gap-0.5 mt-0.5">
+                            ${items.map(i => `<span class="text-[9px] bg-gray-100 px-1.5 py-0.5 rounded ${i.actuallyRotated ? 'border border-purple-300 bg-purple-50' : ''}">${i.baOrder} ${i.actuallyRotated ? '↻' : ''} (${i.T.toFixed(1)}T)</span>`).join('')}
+                        </div>
+                        <div class="truck-bed mt-0.5" style="min-height:40px;">
+                `;
+
+                const scaleX = 100 / truck.bedLength;
+                const scaleY = 100 / truck.bedWidth;
+                const colors = ['#4CAF50','#2196F3','#FF9800','#9C27B0','#F44336','#00BCD4','#8BC34A','#FFEB3B','#795548','#607D8B'];
+                let x = 0;
+                const sortedItems = [...items].sort((a, b) => b.L - a.L);
+                sortedItems.forEach((item, itemIdx) => {
+                    const w = Math.max(item.L * scaleX, 2);
+                    const h = Math.max(item.W * scaleY, 2);
+                    const color = colors[itemIdx % colors.length];
+                    const y = (100 - h) / 2;
+                    html += `
+                        <div class="item-rect" style="left:${Math.min(x, 100 - w)}%; top:${Math.max(y, 0)}%; width:${Math.min(w, 100 - x)}%; height:${Math.min(h, 100 - y)}%; background:${color};">
+                            ${item.baOrder}
+                            ${item.actuallyRotated ? '<span class="rotated-badge">↻</span>' : ''}
+                            <span class="weight-badge">${item.T.toFixed(1)}T</span>
+                        </div>
+                    `;
+                    x += w;
+                });
+
+                html += `
+                        </div>
+                        <div class="flex justify-between text-[8px] text-gray-400 mt-0.5">
+                            <span>0m</span>
+                            <span>${truck.bedLength}m</span>
+                        </div>
+                    </div>
+                `;
+            });
+
+            if (unloadedItems && unloadedItems.length > 0) {
+                html += `
+                    <div class="p-2 bg-red-50 border border-red-300 rounded-lg mt-1">
+                        <p class="text-xs font-semibold text-red-700">⚠️ ${unloadedItems.length} items could not be loaded:</p>
+                        <div class="flex flex-wrap gap-0.5 mt-0.5">
+                            ${unloadedItems.map(i => `<span class="text-[9px] bg-red-100 px-1.5 py-0.5 rounded">${i.baOrder} (${i.T.toFixed(1)}T)</span>`).join('')}
+                        </div>
+                        <p class="text-[9px] text-gray-600 mt-0.5">These items exceed all truck capacities (weight, length, or area).</p>
+                    </div>
+                `;
+            }
+
+            html += `
+                <div class="mt-2 flex flex-wrap gap-1">
+                    <button onclick="exportFleetPlan()" class="btn btn-primary text-[10px] py-0.5 px-3 min-h-0">📄 Export</button>
+                    <button onclick="copyFleetPlan()" class="btn btn-gray text-[10px] py-0.5 px-3 min-h-0">📋 Copy</button>
+                    <button onclick="clearFleetPlan()" class="btn btn-red text-[10px] py-0.5 px-3 min-h-0">✕ Clear</button>
+                </div>
+            `;
+
+            resultArea.innerHTML = html;
+        }
+
+        // ============================================================
+        //  EXPORT / COPY — FLEET PLAN
+        // ============================================================
+        function exportFleetPlan() {
+            if (!currentFleetPlan) {
+                showToast('⚠️ No fleet plan to export', 'error');
+                return;
+            }
+
+            const { fleet, unloadedItems } = currentFleetPlan;
+            let text = '═══════════════════════════════════════════\n';
+            text += '     FML FLEET LOAD PLAN (with Rotation)\n';
+            text += '═══════════════════════════════════════════\n\n';
+            text += `📋 Generated: ${new Date().toLocaleString()}\n`;
+            text += `🚛 Trucks Needed: ${fleet.length}\n`;
+            text += `📦 Total Items: ${fleet.reduce((s, t) => s + t.items.length, 0)}\n`;
+            text += `⚖️  Total Weight: ${fleet.reduce((s, t) => s + t.totalWeight, 0).toFixed(2)}T\n`;
+            text += `🔄 Rotated Items: ${fleet.reduce((s, t) => s + t.items.filter(i => i.actuallyRotated).length, 0)}\n\n`;
+
+            fleet.forEach((truckLoad, idx) => {
+                const truck = truckLoad.truck;
+                const rotated = truckLoad.items.filter(i => i.actuallyRotated).length;
+                text += `─ Truck ${idx + 1}: ${truck.name} ──────────────────────\n`;
+                text += `  Axles: ${truck.axles} (${truck.description})\n`;
+                text += `  Weight: ${truckLoad.totalWeight.toFixed(2)}T / ${truck.maxLegalWeight}T (${truckLoad.utilization.toFixed(0)}%)\n`;
+                text += `  Length: ${truckLoad.totalLength.toFixed(2)}m / ${truck.bedLength}m\n`;
+                text += `  Items: ${truckLoad.items.length} (${rotated} rotated)\n`;
+                text += `  Loaded: ${truckLoad.items.map(i => `${i.baOrder}${i.actuallyRotated ? '↻' : ''}(${i.T.toFixed(2)}T)`).join(', ')}\n\n`;
+            });
+
+            if (unloadedItems && unloadedItems.length > 0) {
+                text += '─ Unloaded Items ─────────────────────────────\n';
+                text += `  ${unloadedItems.map(i => `${i.baOrder}(${i.T.toFixed(2)}T)`).join(', ')}\n\n`;
+            }
+
+            text += '─ Regulatory Compliance (South Africa) ────\n';
+            text += '  Axle limits: single 9T, tandem 18T, tridem 24T\n';
+            text += '  All trucks within legal weight limits: ✅\n';
+            text += '\n═══════════════════════════════════════════\n';
+            text += 'FML Freight Solutions · © 2026\n';
+
+            const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `FML-FleetPlan-${new Date().toISOString().slice(0,10)}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('📄 Fleet plan exported!', 'success');
+        }
+
+        function copyFleetPlan() {
+            if (!currentFleetPlan) {
+                showToast('⚠️ No fleet plan to copy', 'error');
+                return;
+            }
+
+            const { fleet, unloadedItems } = currentFleetPlan;
+            let text = `🚛 ${fleet.length} trucks needed\n`;
+            text += `📦 ${fleet.reduce((s, t) => s + t.items.length, 0)} items, ${fleet.reduce((s, t) => s + t.totalWeight, 0).toFixed(1)}T total\n`;
+            text += `🔄 ${fleet.reduce((s, t) => s + t.items.filter(i => i.actuallyRotated).length, 0)} items rotated\n\n`;
+            fleet.forEach((truckLoad, idx) => {
+                const truck = truckLoad.truck;
+                const rotated = truckLoad.items.filter(i => i.actuallyRotated).length;
+                text += `Truck ${idx+1}: ${truck.name} — ${truckLoad.totalWeight.toFixed(1)}T/${truck.maxLegalWeight}T (${truckLoad.utilization.toFixed(0)}%) — ${truckLoad.items.map(i => `${i.baOrder}${i.actuallyRotated ? '↻' : ''}`).join(', ')}${rotated > 0 ? ` [${rotated} rotated]` : ''}\n`;
+            });
+            if (unloadedItems && unloadedItems.length > 0) {
+                text += `\n⚠️ Unloaded: ${unloadedItems.map(i => i.baOrder).join(', ')}`;
+            }
+
+            navigator.clipboard.writeText(text).then(() => {
+                showToast('📋 Fleet plan copied!', 'success');
+            }).catch(() => {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                showToast('📋 Fleet plan copied!', 'success');
+            });
+        }
+
+        function clearFleetPlan() {
+            resultArea.innerHTML = `
+                <div class="text-gray-400 text-center py-8 text-sm">
+                    <p class="text-4xl mb-2">🚚</p>
+                    <p>Select items and click</p>
+                    <p class="font-semibold text-blue-600">"Plan Fleet"</p>
+                    <p class="text-xs mt-1">Items can be rotated (↻) for better fit</p>
+                </div>
+            `;
+            currentFleetPlan = null;
+            showToast('🗑️ Fleet plan cleared', 'info');
+        }
+
+        // ============================================================
+        //  INIT
+        // ============================================================
+        if (!loadCustomData()) {
+            cargoItems = DEFAULT_CARGO_ITEMS.map(i => ({...i}));
+        }
+        loadSelectedFromStorage();
+        renderItems();
+        showToast(`🚀 Loaded ${cargoItems.length} items — select and click "Plan Fleet"`, 'info');
+
+        console.log('🚚 FML Multi-Truck Configurator v3.1 loaded');
+        console.log(`📦 ${cargoItems.length} items loaded`);
+        console.log('🔄 Rotation enabled — click ↻ to swap L and W');
+        console.log('✅ Multi-truck fleet planning with rotation optimization');
+    </script>
+</body>
+</html>
